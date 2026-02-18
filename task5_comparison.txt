@@ -1,0 +1,24 @@
+# Task 5: Code Comparison Analysis (Optimized vs Compiler)
+
+## Observations
+
+We compared our manually optimized MIPS code (unrolled inner loop) against typical compiler-generated assembly for N=5.
+
+### 1. Loop Unrolling
+- **Manual Optimization**: We explicitly unrolled the inner `k` loop (5 iterations). This removed the `bge`, `addi`, and `j` instructions for each of the 5 multiplications, saving ~15 instructions per element calculation.
+- **Compiler Code**: A compiler with `-O3` would perform this exact transformation for a small constant `N=5`. It might even unroll the `j` loop partially to process blocks of data (vectorization style), though MIPS32 usually sticks to scalar unrolling.
+
+### 2. Register Usage & Memory Access
+- **Manual Optimization**: We used a temporary register (`$t6`) to accumulate the sum, writing to memory only once per `C[i][j]` calculation.
+- **Compiler Code**: Compilers excel at this "Register Promotion". They would also likely keep pointers to `A` and `B` rows/columns in registers and just increment them, similar to our approach.
+
+### 3. Strength Reduction
+- **Manual Optimization**: We used `mul` for row offset calculation `i * 20` but used constant offsets (`0($t3)`, `4($t3)`, etc.) inside the unrolled block.
+- **Compiler Code**: A compiler would likely replace `i * 20` with an incremental addition (`ptr += 20`) in the outer loop, completely removing multiplication from the address calculation logic.
+
+### 4. Instruction Scheduling
+- **Manual**: We executed calculating `t9` then adding to `t6` sequentially.
+- **Compiler**: Might interleave loads for the next iteration (k+1) while `mul` for k is executing, to hide memory latency (software pipelining).
+
+## Conclusion
+Our optimized manual code closely resembles `-O2` or `-O3` compiler output by eliminating the inner loop overhead. "Doing better" than the standard solution involved applying these compiler-like optimizations (Unrolling and Strength Reduction) by hand.
